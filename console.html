@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAATHI — Society Saathi chain console</title>
+<style>
+  :root { --bg:#0e1116; --card:#161b23; --line:#242c38; --tx:#e6edf3; --mut:#8b98a9;
+          --teal:#2dd4bf; --amber:#fbbf24; --red:#f87171; --green:#4ade80; --blue:#60a5fa; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--tx); font:14px/1.5 system-ui,Segoe UI,sans-serif; padding:18px; }
+  h1 { font-size:20px; font-weight:600; }
+  h1 span { color:var(--teal); }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin-bottom:10px; }
+  .sub { color:var(--mut); font-size:12.5px; margin:2px 0 14px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .chip { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font-size:12.5px; }
+  .chip b { color:var(--teal); font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  button { background:var(--teal); color:#04211c; border:0; border-radius:8px; padding:8px 14px;
+           font:600 13px system-ui; cursor:pointer; }
+  button.ghost { background:var(--card); color:var(--tx); border:1px solid var(--line); font-weight:500; }
+  button:disabled { opacity:.45; cursor:default; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; color:var(--mut); font-weight:500; padding:3px 6px; border-bottom:1px solid var(--line); }
+  td { padding:4px 6px; border-bottom:1px solid var(--line); }
+  tr:last-child td { border-bottom:0; }
+  .r { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; border-radius:6px; padding:1px 7px; font-size:11px; font-weight:600; }
+  .tag.risk { background:#3a2b12; color:var(--amber); }
+  .tag.frozen { background:#3a1518; color:var(--red); }
+  .tag.ok { background:#12301f; color:var(--green); }
+  .alert { border-left:3px solid var(--amber); padding:5px 9px; margin-bottom:6px; background:#1a1f28;
+           border-radius:0 8px 8px 0; font-size:12.5px; }
+  .alert b { color:var(--amber); }
+  .alert.block { border-color:var(--red); } .alert.block b { color:var(--red); }
+  .logline { font-size:12.5px; padding:3px 0; border-bottom:1px dashed var(--line); }
+  .logline .ok { color:var(--green); } .logline .bad { color:var(--red); }
+  .logline .who { color:var(--blue); }
+  #toast { position:sticky; bottom:8px; background:#1d2a24; border:1px solid var(--teal); color:var(--tx);
+           border-radius:10px; padding:9px 13px; margin-top:14px; font-size:13px; display:none; }
+  .scroll { max-height:320px; overflow-y:auto; }
+</style>
+</head>
+<body>
+<h1><span>SAATHI</span> — Society Saathi chain console</h1>
+<div class="sub">stablecoin (SINR) + tokenized society assets + 0.4s chain + oracle plumbing + fraud engine — local prototype</div>
+
+<div class="chips" id="chips"></div>
+
+<div class="row">
+  <button id="demoBtn" onclick="runDemo()">▶ Run the full demo story</button>
+  <button class="ghost" onclick="runBench()">Benchmark throughput</button>
+  <button class="ghost" onclick="act('resident_asha','transfer',{token:'SINR',to:A('committee'),amount:350000},'Asha pays maintenance Rs 3,500')">Asha: pay maintenance</button>
+  <button class="ghost" onclick="act('resident_asha','atm_swap',{asset_id:'SOLAR-A',units:5},'Asha exits 5 units via NAV ATM')">Asha: instant exit 5 units</button>
+  <button class="ghost" onclick="act('investor','rwa_buy',{asset_id:'SOLAR-A',units:100},'Investor buys 100 units')">Investor: buy 100 units</button>
+  <button class="ghost" onclick="act('investor','sale_buy',{round_id:'seed',spend_sinr:5000000},'Investor puts Rs 50,000 into seed round')">Investor: fund the app Rs 50k</button>
+  <button class="ghost" onclick="act('investor','sale_claim',{round_id:'seed'},'Investor claims vested SAATHI')">Investor: claim vested</button>
+  <button class="ghost" onclick="act('scammer','transfer',{token:'SINR',to:A('mule_1'),amount:4900000},'Scammer probes Rs 49,000 transfer')">Scammer: probe transfer</button>
+  <button class="ghost" onclick="act('fraud_ops','fraud_unfreeze',{addr:A('scammer')},'Ops unfreezes scammer')">Ops: unfreeze scammer</button>
+  <button class="ghost" onclick="apIssue()">AP: deposit &amp; issue ₹10L</button>
+  <button class="ghost" onclick="apRedeem()">AP: redeem ₹6L</button>
+  <button class="ghost" onclick="simMarket()">Simulate 30 market days</button>
+  <button class="ghost" onclick="trainFraud()">Train fraud engine</button>
+  <button class="ghost" onclick="act('trader_ravi','order_place',{pair:'SAATHI/SINR',side:'buy',price:201,qty:500},'Ravi bids 500 SAATHI @ ₹2.01')">Ravi: bid 500</button>
+  <button class="ghost" onclick="act('trader_priya','order_place',{pair:'SAATHI/SINR',side:'sell',price:199,qty:500},'Priya asks 500 SAATHI @ ₹1.99')">Priya: ask 500</button>
+</div>
+
+<div class="grid">
+  <div class="card"><h2>Wallets</h2><div class="scroll"><table id="wallets"></table></div></div>
+  <div class="card"><h2>Fraud alerts</h2><div class="scroll" id="alerts"></div></div>
+  <div class="card"><h2>NAV ATM &amp; oracle</h2><div id="atm"></div><div id="oracle" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Fundraising (seed round)</h2><div id="sale"></div></div>
+  <div class="card"><h2>Issuance &amp; transparency (USDT-style)</h2><div id="transp"></div></div>
+  <div class="card"><h2>Exchange — SAATHI/SINR</h2><div id="dex"></div></div>
+  <div class="card" style="grid-column:1/-1"><h2>Action log</h2><div class="scroll" id="log"></div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+let ADDR = {};
+const A = n => ADDR[n] || n;
+const rs = p => "₹" + (p/100).toLocaleString("en-IN", {maximumFractionDigits:2});
+const coin = c => (c/100).toLocaleString("en-IN", {maximumFractionDigits:2}) + " SAATHI";
+
+async function jget(u){ return (await fetch(u)).json(); }
+async function jpost(u,b){ return (await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})})).json(); }
+
+function toast(msg, ok=true){
+  const t = document.getElementById("toast");
+  t.style.display = "block";
+  t.style.borderColor = ok ? "var(--teal)" : "var(--red)";
+  t.textContent = msg;
+  clearTimeout(t._h); t._h = setTimeout(()=>t.style.display="none", 6000);
+}
+
+async function act(wallet, type, payload, label){
+  const res = await jpost("/api/tx", {wallet, type, payload, label});
+  if(res.ok) toast("OK: " + label + " -> " + JSON.stringify(res.result));
+  else toast("REJECTED: " + label + " -> " + (res.err||""), false);
+  refresh();
+}
+
+async function runDemo(){
+  document.getElementById("demoBtn").disabled = true;
+  const res = await jpost("/api/scenario");
+  toast(res.ok ? "Demo story executed - explore the panels" : res.err, res.ok);
+  refresh();
+}
+
+async function runBench(){
+  toast("Benchmarking 1,000 transfers...");
+  const res = await jpost("/api/bench", {n:1000});
+  toast(res.tps ? `Benchmark: ${res.txs} txs in ${res.seconds}s = ${res.tps} TPS (${res.ok} applied)` : "bench failed", !!res.tps);
+  refresh();
+}
+
+async function apIssue(){
+  const res = await jpost("/api/issue", {amount:100000000});
+  toast(res.ok ? `Issued ₹10L to Exchange A — supply now ${rs(res.result.supply)} (${res.result.regime})` : "REJECTED: "+res.err, res.ok);
+  refresh();
+}
+async function apRedeem(){
+  const res = await jpost("/api/redeem", {amount:60000000});
+  toast(res.ok ? `Burned ₹6L — fee ${rs(res.result.fee)}, wired out ${rs(res.result.wired_out)} (${res.result.regime})` : "REJECTED: "+res.err, res.ok);
+  refresh();
+}
+async function simMarket(){
+  toast("Simulating 30 market days...");
+  const res = await jpost("/api/sim", {days:30});
+  toast(res.ok ? `Sim done: minted ${rs(res.minted)}, burned ${rs(res.burned)}, burn ratio ${res.burn_ratio}, DEX volume ${rs(res.dex_volume_sinr)} over ${res.dex_trades} trades` : "sim failed", res.ok);
+  refresh();
+}
+async function trainFraud(){
+  const res = await jpost("/api/train", {});
+  toast(res.ok ? `Fraud engine trained on ${res.samples} transfers — large-transfer threshold now ${rs(res.threshold)} (was ${rs(res.static_default)})` : "REJECTED: "+res.err, res.ok);
+  refresh();
+}
+
+async function refresh(){
+  const [ov, ws, al, sale, orc, log, tr, dx] = await Promise.all([
+    jget("/api/overview"), jget("/api/wallets"), jget("/api/alerts"),
+    jget("/api/sale"), jget("/api/oracle"), jget("/api/log"),
+    jget("/api/transparency"), jget("/api/dex")]);
+
+  ADDR = {}; ws.forEach(w => ADDR[w.name] = w.address);
+
+  document.getElementById("chips").innerHTML =
+    `<div class="chip">height <b>${ov.height}</b></div>` +
+    `<div class="chip">SINR supply <b>${rs(ov.supply_sinr)}</b></div>` +
+    `<div class="chip">SAATHI <b>${coin(ov.supply_saathi)}</b></div>` +
+    `<div class="chip">ATM pool <b>${rs(ov.atm.pool_sinr)}</b> @ ${(ov.atm.fee_bps/100).toFixed(2)}% fee</div>` +
+    `<div class="chip">insurance fund <b>${rs(ov.insurance_fund)}</b></div>` +
+    `<div class="chip">raised for app <b>${rs(ov.sale_raised)}</b></div>` +
+    `<div class="chip">validators <b>${ov.validators}</b></div>` +
+    `<div class="chip">alerts <b>${ov.alerts}</b> · frozen <b>${ov.frozen}</b></div>`;
+
+  const interesting = ws.filter(w => w.sinr || w.saathi || w.solar || w.risk || w.frozen);
+  document.getElementById("wallets").innerHTML =
+    "<tr><th>account</th><th class=r>SINR</th><th class=r>SAATHI</th><th class=r>SOLAR-A</th><th>status</th></tr>" +
+    interesting.map(w =>
+      `<tr><td>${w.name}</td><td class=r>${rs(w.sinr)}</td><td class=r>${(w.saathi/100).toLocaleString("en-IN")}</td>` +
+      `<td class=r>${w.solar}</td><td>` +
+      (w.frozen ? '<span class="tag frozen">frozen</span> ' : "") +
+      (w.risk ? `<span class="tag risk">risk ${w.risk}</span>` : (w.frozen ? "" : '<span class="tag ok">clear</span>')) +
+      "</td></tr>").join("");
+
+  document.getElementById("alerts").innerHTML = al.alerts.length
+    ? al.alerts.map(a => `<div class="alert ${a.rule==='auto-freeze'?'block':''}"><b>${a.rule}</b> — ${a.who}: ${a.detail} (risk ${a.risk})</div>`).join("")
+    : '<div class="sub">no alerts yet — run the demo story</div>';
+
+  document.getElementById("atm").innerHTML =
+    `pool ${rs(ov.atm.pool_sinr)} / cap ${rs(ov.atm.capacity)} · surge fee <b>${(ov.atm.fee_bps/100).toFixed(2)}%</b>` +
+    ` · fees earned ${rs(ov.atm.fees_earned)}<br>inventory: ${JSON.stringify(ov.atm.inventory)}`;
+  document.getElementById("oracle").innerHTML =
+    Object.entries(orc).map(([f,v]) =>
+      `<div class="logline">${f}: <b>${v.value===null?"—":rs(v.value)}</b> (${v.reporters}/${v.min_reporters} reporters)</div>`).join("");
+
+  document.getElementById("sale").innerHTML =
+    Object.entries(sale.rounds).map(([rid,r]) =>
+      `<div>round <b>${rid}</b>: ${(r.sold/100).toLocaleString("en-IN")} / ${(r.cap/100).toLocaleString("en-IN")} SAATHI sold @ ${rs(r.price_paise)}/coin</div>`).join("") +
+    `<div style="margin:6px 0">raised: <b>${rs(sale.raised_sinr)}</b></div>` +
+    sale.allocations.map(a =>
+      `<div class="logline">${a.buyer} [${a.round}]: total ${(a.total/100).toLocaleString("en-IN")}, vested ${(a.vested/100).toLocaleString("en-IN")}, claimed ${(a.claimed/100).toLocaleString("en-IN")}</div>`).join("") ||
+    '<div class="sub">no rounds yet</div>';
+
+  const regColor = tr.pulse.regime === "contraction" ? "var(--red)" : tr.pulse.regime === "expansion" ? "var(--green)" : "var(--tx)";
+  document.getElementById("transp").innerHTML =
+    `<div>supply <b>${rs(tr.sinr_supply)}</b> · bank reserve <b>${rs(tr.bank_reserve)}</b> · backing <b style="color:${tr.backing_ratio>=1?'var(--green)':'var(--red)'}">${(tr.backing_ratio*100).toFixed(2)}%</b></div>` +
+    `<div>pulse: minted ${rs(tr.pulse.minted_24h)} / burned ${rs(tr.pulse.burned_24h)} · burn ratio <b>${tr.pulse.burn_ratio===null?"—":tr.pulse.burn_ratio}</b> · regime <b style="color:${regColor}">${tr.pulse.regime}</b></div>` +
+    `<div>redemption: min ${rs(tr.params.min_redeem)}, fee 0.1% (min ${rs(tr.params.min_fee)}) · fee revenue ${rs(tr.fee_revenue)}</div>` +
+    tr.authorized_participants.map(a => `<div class="logline">AP <b>${a.name}</b> — issued ${rs(a.issued)}, redeemed ${rs(a.redeemed)}</div>`).join("");
+
+  const px = p => "₹" + (p/100).toFixed(2);
+  document.getElementById("dex").innerHTML =
+    `<div>24h volume: <b>${rs(dx.vol24)}</b></div>` +
+    `<div style="display:flex;gap:18px;margin:6px 0"><div><span style="color:var(--green)">bids</span><br>` +
+    (dx.book.bids.map(b => `${px(b.price)} × ${b.qty}`).join("<br>") || "—") +
+    `</div><div><span style="color:var(--red)">asks</span><br>` +
+    (dx.book.asks.map(a => `${px(a.price)} × ${a.qty}`).join("<br>") || "—") + `</div></div>` +
+    (dx.trades.slice().reverse().slice(0,5).map(t =>
+      `<div class="logline">${t.buyer} ← ${t.qty} SAATHI @ ${px(t.price)} ← ${t.seller}</div>`).join("") ||
+     '<div class="sub">no trades yet — try Ravi/Priya buttons or run the sim</div>');
+
+  document.getElementById("log").innerHTML = log.slice().reverse().map(e =>
+    `<div class="logline"><span class="${e.ok?'ok':'bad'}">${e.ok?"OK":"REJECTED"}</span> <span class="who">${e.actor}</span> — ${e.action}` +
+    (e.detail && typeof e.detail === "string" ? ` <span style="color:var(--mut)">(${e.detail})</span>` : "") + "</div>").join("")
+    || '<div class="sub">nothing yet</div>';
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
